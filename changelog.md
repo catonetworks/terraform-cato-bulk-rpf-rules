@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.5 (2026-12-01)
+
+### Fixes
+Provider `>= 2.0.1` requires more of the `cato_remote_port_forward_rule` schema to be
+always present than 0.0.4 handled:
+- Always emit `remote_ips` with all keys (`global_ip_range`/`ip`/`ip_range`/`subnet`,
+  each `[]` when absent); previously omitted entirely when a rule had no remote IPs.
+- Emit `tracking`'s `mailing_list`/`subscription_group`/`webhook` as `[]` when absent
+  (they are required, not just the parent `tracking` block that 0.0.4 added).
+- Fix the `rule_ids` output to read `rule.id` (the id is nested under `rule`), not the
+  non-existent top-level `.id`.
+
 ## 0.0.4 (2026-12-01)
 
 ### Fixes

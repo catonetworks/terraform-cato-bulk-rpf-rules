@@ -70,30 +70,26 @@ locals {
       },
       try(rw.rule.description, "") != "" ? { description = rw.rule.description } : {},
       try(rw.rule.forwardIcmp, null) != null ? { forward_icmp = rw.rule.forwardIcmp } : {},
-      anytrue([
-        try(length(rw.rule.remoteIPs.globalIpRange), 0) > 0,
-        try(length(rw.rule.remoteIPs.ip), 0) > 0,
-        try(length(rw.rule.remoteIPs.ipRange), 0) > 0,
-        try(length(rw.rule.remoteIPs.subnet), 0) > 0,
-        ]) ? {
-        remote_ips = merge(
-          try(length(rw.rule.remoteIPs.globalIpRange), 0) > 0 ? { global_ip_range = [for x in rw.rule.remoteIPs.globalIpRange : can(x.name) ? { name = x.name } : { id = x.id }] } : {},
-          try(length(rw.rule.remoteIPs.ip), 0) > 0 ? { ip = rw.rule.remoteIPs.ip } : {},
-          try(length(rw.rule.remoteIPs.ipRange), 0) > 0 ? { ip_range = [for r in rw.rule.remoteIPs.ipRange : { from = r.from, to = r.to }] } : {},
-          try(length(rw.rule.remoteIPs.subnet), 0) > 0 ? { subnet = rw.rule.remoteIPs.subnet } : {}
-        )
-      } : {},
       {
-        # Always emit tracking (provider >= 2.0.1 requires it); defaults to disabled.
-        tracking = merge(
-          {
-            enabled   = try(rw.rule.tracking.enabled, false)
-            frequency = try(rw.rule.tracking.frequency, "HOURLY")
-          },
-          try(length(rw.rule.tracking.mailingList), 0) > 0 ? { mailing_list = [for x in rw.rule.tracking.mailingList : can(x.name) ? { name = x.name } : { id = x.id }] } : {},
-          try(length(rw.rule.tracking.subscriptionGroup), 0) > 0 ? { subscription_group = [for x in rw.rule.tracking.subscriptionGroup : can(x.name) ? { name = x.name } : { id = x.id }] } : {},
-          try(length(rw.rule.tracking.webhook), 0) > 0 ? { webhook = [for x in rw.rule.tracking.webhook : can(x.name) ? { name = x.name } : { id = x.id }] } : {}
-        )
+        # Provider >= 2.0.1 requires remote_ips (with all keys) always present;
+        # emit every key, null when absent.
+        remote_ips = {
+          global_ip_range = try(length(rw.rule.remoteIPs.globalIpRange), 0) > 0 ? [for x in rw.rule.remoteIPs.globalIpRange : can(x.name) ? { name = x.name } : { id = x.id }] : []
+          ip              = try(length(rw.rule.remoteIPs.ip), 0) > 0 ? rw.rule.remoteIPs.ip : []
+          ip_range        = try(length(rw.rule.remoteIPs.ipRange), 0) > 0 ? [for r in rw.rule.remoteIPs.ipRange : { from = r.from, to = r.to }] : []
+          subnet          = try(length(rw.rule.remoteIPs.subnet), 0) > 0 ? rw.rule.remoteIPs.subnet : []
+        }
+      },
+      {
+        # Always emit tracking with all keys (provider >= 2.0.1 requires it, and
+        # requires mailing_list/subscription_group/webhook present); null when absent.
+        tracking = {
+          enabled            = try(rw.rule.tracking.enabled, false)
+          frequency          = try(rw.rule.tracking.frequency, "HOURLY")
+          mailing_list       = try(length(rw.rule.tracking.mailingList), 0) > 0 ? [for x in rw.rule.tracking.mailingList : can(x.name) ? { name = x.name } : { id = x.id }] : []
+          subscription_group = try(length(rw.rule.tracking.subscriptionGroup), 0) > 0 ? [for x in rw.rule.tracking.subscriptionGroup : can(x.name) ? { name = x.name } : { id = x.id }] : []
+          webhook            = try(length(rw.rule.tracking.webhook), 0) > 0 ? [for x in rw.rule.tracking.webhook : can(x.name) ? { name = x.name } : { id = x.id }] : []
+        }
       }
     )
   }
