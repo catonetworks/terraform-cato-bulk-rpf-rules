@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.4 (2026-12-01)
+
+### Fixes
+- Always emit the `tracking` block on `cato_remote_port_forward_rule` (defaulting
+  to disabled) instead of omitting it when tracking is off. Provider `>= 2.0.1`
+  makes `tracking` required, which broke `plan`/`apply` for rules without tracking.
+
 ## 0.0.3 (2026-12-01)
 
 ### Fixes

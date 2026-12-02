@@ -83,17 +83,18 @@ locals {
           try(length(rw.rule.remoteIPs.subnet), 0) > 0 ? { subnet = rw.rule.remoteIPs.subnet } : {}
         )
       } : {},
-      try(rw.rule.tracking.enabled, false) ? {
+      {
+        # Always emit tracking (provider >= 2.0.1 requires it); defaults to disabled.
         tracking = merge(
           {
-            enabled   = rw.rule.tracking.enabled
+            enabled   = try(rw.rule.tracking.enabled, false)
             frequency = try(rw.rule.tracking.frequency, "HOURLY")
           },
           try(length(rw.rule.tracking.mailingList), 0) > 0 ? { mailing_list = [for x in rw.rule.tracking.mailingList : can(x.name) ? { name = x.name } : { id = x.id }] } : {},
           try(length(rw.rule.tracking.subscriptionGroup), 0) > 0 ? { subscription_group = [for x in rw.rule.tracking.subscriptionGroup : can(x.name) ? { name = x.name } : { id = x.id }] } : {},
           try(length(rw.rule.tracking.webhook), 0) > 0 ? { webhook = [for x in rw.rule.tracking.webhook : can(x.name) ? { name = x.name } : { id = x.id }] } : {}
         )
-      } : {}
+      }
     )
   }
 }
