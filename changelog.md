@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.0.3 (2026-12-01)
+
+### Fixes
+- Align the bulk move resource with the published Cato provider: renamed
+  `cato_bulk_rpf_move_rule` to `cato_bulk_remote_port_forward_move_rule` — the type
+  registered by provider `>= 2.0.1`. The abbreviated name was never published,
+  so `terraform plan` failed with "provider does not support resource type".
+- Also renamed `cato_remote_port_fwd_rule` / `cato_remote_port_fwd_section` to
+  `cato_remote_port_forward_rule` / `cato_remote_port_forward_section` to match
+  the provider-registered types.
+- Require the Cato provider `>= 2.0.1` (was `>= 2.0.0`; the renamed resources
+  are not registered in 2.0.0).
+
 ## 0.0.2 (2026-11-24)
 
 - Require the Cato provider `>= 2.0.0` (now GA on the Terraform Registry).

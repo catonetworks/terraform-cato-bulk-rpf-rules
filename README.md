@@ -7,7 +7,7 @@
 
 Bulk-manages the Cato **Remote Port Forwarding (remotePortFwd)** policy from a single
 JSON export: sections and rules (flat policy - no sub-policies exist for this
-type), with ordering and publishing via `cato_bulk_rpf_move_rule`.
+type), with ordering and publishing via `cato_bulk_remote_port_forward_move_rule`.
 
 ## Usage
 
@@ -53,13 +53,13 @@ with `index_in_section`, `section_name`, and `rule_name`. Rows with
 
 | Resource | Keyed by | Notes |
 |---|---|---|
-| `cato_remote_port_fwd_section.sections` | `section_name` | created `LAST_IN_POLICY`; ordered by the move resource |
-| `cato_remote_port_fwd_rule.rules` | rule name | placement: managed section -> `LAST_IN_SECTION`; sectionless -> `LAST_IN_POLICY` |
-| `cato_bulk_rpf_move_rule.all_rpf_rules` | - | orders sections (`section_index`) and rules (`index_in_section`) and **publishes** |
+| `cato_remote_port_forward_section.sections` | `section_name` | created `LAST_IN_POLICY`; ordered by the move resource |
+| `cato_remote_port_forward_rule.rules` | rule name | placement: managed section -> `LAST_IN_SECTION`; sectionless -> `LAST_IN_POLICY` |
+| `cato_bulk_remote_port_forward_move_rule.all_rpf_rules` | - | orders sections (`section_index`) and rules (`index_in_section`) and **publishes** |
 | `cato_remote_port_forward_policy.policy` | - | optional account-level enable/disable toggle (`policy_enabled` variable) |
 
 **Publishing:** the rule/section resources save to the draft policy only -
-`cato_bulk_rpf_move_rule` is this stack's single publisher. Remote Port Forwarding ships
+`cato_bulk_remote_port_forward_move_rule` is this stack's single publisher. Remote Port Forwarding ships
 **disabled** on new tenants - set `policy_enabled = true` (or enable it in
 the CMA) for published rules to take effect.
 
@@ -68,7 +68,7 @@ the CMA) for published rules to take effect.
 `rules_in_sections[]` is what actually controls ordering - not the position
 of entries in `rules[]`/`sections[]`. Each row's `section_name` +
 `index_in_section` (and each section's `section_index`) feed
-`cato_bulk_rpf_move_rule.all_rpf_rules`, which moves every section and rule
+`cato_bulk_remote_port_forward_move_rule.all_rpf_rules`, which moves every section and rule
 into place and republishes the policy on every apply. Rows with
 `section_name: ""` have no managed section to order within, so they're
 excluded from the move resource; their order is creation order, and they're
@@ -130,18 +130,18 @@ locals {
 
 import {
   for_each = local.rpf_migration_sections
-  to       = module.rpf_rules.cato_remote_port_fwd_section.sections[each.key]
+  to       = module.rpf_rules.cato_remote_port_forward_section.sections[each.key]
   id       = each.value
 }
 
 import {
   for_each = local.rpf_migration_rules
-  to       = module.rpf_rules.cato_remote_port_fwd_rule.rules[each.key]
+  to       = module.rpf_rules.cato_remote_port_forward_rule.rules[each.key]
   id       = each.value
 }
 ```
 
-`cato_bulk_rpf_move_rule` is plan-time orchestration - it republishes the
+`cato_bulk_remote_port_forward_move_rule` is plan-time orchestration - it republishes the
 whole policy on every apply and has no persisted object of its own to
 import, so it never appears in `migration.tf`. Same for the optional
 `cato_remote_port_forward_policy` enable/disable toggle: it's a tenant-wide
@@ -155,7 +155,7 @@ singleton with no name/`for_each` to key an import block on.
 ```bash
 catocli import rpf_rules_to_tf config_data/all_rpf_rules_and_sections.json \
   --module-name module.rpf_rules --auto-approve
-terraform plan   # expect: only cato_bulk_rpf_move_rule to add
+terraform plan   # expect: only cato_bulk_remote_port_forward_move_rule to add
 ```
 
 This mutates Terraform state immediately - there's no plan preview before
@@ -188,7 +188,7 @@ If unintended changes are made directly to rules or sections in the Cato Managem
    ```bash
    terraform apply
    ```
-   This restores rules, sections, and ordering to match your Terraform configuration and republishes via `cato_bulk_rpf_move_rule`.
+   This restores rules, sections, and ordering to match your Terraform configuration and republishes via `cato_bulk_remote_port_forward_move_rule`.
 
 2. **Alternatively, re-export and compare:**
    ```bash
@@ -214,7 +214,7 @@ output "rpf_summary" {
 - **`deployment_summary`**: counts of managed sections/rules, for quick deployment overviews or dashboards
 - **`section_ids`**: map of section name to section id, for referencing sections from other configs
 - **`rule_ids`**: map of rule name to rule id, for referencing rules from other configs or audit tooling
-- **`unordered_rules`**: visibility into `rules_in_sections` rows excluded from `cato_bulk_rpf_move_rule` (sectionless rows); useful for confirming creation-order placement is acceptable
+- **`unordered_rules`**: visibility into `rules_in_sections` rows excluded from `cato_bulk_remote_port_forward_move_rule` (sectionless rows); useful for confirming creation-order placement is acceptable
 
 ## Known limitations
 
@@ -222,8 +222,8 @@ output "rpf_summary" {
   and surfaced via `unordered_rules`; their order is creation order.
 - Run applies with `-parallelism=1` when several module instances share an
   account.
-- Only `cato_remote_port_fwd_rule`/`cato_remote_port_fwd_section` support
-  import; `cato_bulk_rpf_move_rule` and the `cato_remote_port_forward_policy`
+- Only `cato_remote_port_forward_rule`/`cato_remote_port_forward_section` support
+  import; `cato_bulk_remote_port_forward_move_rule` and the `cato_remote_port_forward_policy`
   toggle are outside the JSON-driven import flow (see above).
 
 <!-- BEGIN_TF_DOCS -->
@@ -249,10 +249,10 @@ No modules.
 
 | Name | Type |
 |------|------|
-| [cato_bulk_rpf_move_rule.all_rpf_rules](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/bulk_rpf_move_rule) | resource |
+| [cato_bulk_remote_port_forward_move_rule.all_rpf_rules](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/bulk_rpf_move_rule) | resource |
 | [cato_remote_port_forward_policy.policy](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/remote_port_forward_policy) | resource |
-| [cato_remote_port_fwd_rule.rules](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/remote_port_fwd_rule) | resource |
-| [cato_remote_port_fwd_section.sections](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/remote_port_fwd_section) | resource |
+| [cato_remote_port_forward_rule.rules](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/remote_port_fwd_rule) | resource |
+| [cato_remote_port_forward_section.sections](https://registry.terraform.io/providers/catonetworks/cato/latest/docs/resources/remote_port_fwd_section) | resource |
 | [terraform_data.guard_empty_policy](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) | resource |
 
 ## Inputs

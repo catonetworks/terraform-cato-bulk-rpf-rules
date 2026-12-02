@@ -3,7 +3,7 @@
 # Bulk-manages the Cato Remote Port Forwarding (remotePortFwd) policy from one JSON
 # export produced by `catocli export rpf_rules`:
 #   sections[] / rules[] / rules_in_sections[] - flat policy, no sub-policies.
-# cato_bulk_rpf_move_rule applies ordering and republishes.
+# cato_bulk_remote_port_forward_move_rule applies ordering and republishes.
 # Rule fields: externalIp (allocated IP ref), external/internalPortRange, internalIp, forwardIcmp, remoteIPs allow/block lists, restrictionType, tracking. Requires an allocated IP on the tenant.
 
 locals {
@@ -118,7 +118,7 @@ resource "cato_remote_port_forward_policy" "policy" {
   enabled = var.policy_enabled
 }
 
-resource "cato_remote_port_fwd_section" "sections" {
+resource "cato_remote_port_forward_section" "sections" {
   for_each = local.sections_data
   at = {
     position = "LAST_IN_POLICY"
@@ -128,13 +128,13 @@ resource "cato_remote_port_fwd_section" "sections" {
   }
 }
 
-resource "cato_remote_port_fwd_rule" "rules" {
-  depends_on = [cato_remote_port_fwd_section.sections]
+resource "cato_remote_port_forward_rule" "rules" {
+  depends_on = [cato_remote_port_forward_section.sections]
   for_each   = local.rules_by_name
 
   at = contains(keys(local.sections_data), each.value.rule.section.name) ? {
     position = "LAST_IN_SECTION"
-    ref      = cato_remote_port_fwd_section.sections[each.value.rule.section.name].id
+    ref      = cato_remote_port_forward_section.sections[each.value.rule.section.name].id
     } : {
     position = "LAST_IN_POLICY"
   }
@@ -147,8 +147,8 @@ resource "cato_remote_port_fwd_rule" "rules" {
 }
 
 # Ordering + republish on changes.
-resource "cato_bulk_rpf_move_rule" "all_rpf_rules" {
-  depends_on = [cato_remote_port_fwd_section.sections, cato_remote_port_fwd_rule.rules]
+resource "cato_bulk_remote_port_forward_move_rule" "all_rpf_rules" {
+  depends_on = [cato_remote_port_forward_section.sections, cato_remote_port_forward_rule.rules]
 
   section_data = local.move_section_data
   rule_data    = local.move_rule_data
