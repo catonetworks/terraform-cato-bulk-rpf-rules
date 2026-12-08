@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.6 (2026-12-07)
+
+### Fixes
+- Always emit `description` (empty string when absent) and `forward_icmp` (false when
+  absent) on each remote-port-forward rule. Provider `>= 2.0.1` marks both Required;
+  conditionally omitting them made the rule object non-conforming
+  ("attribute description is required") for rules exported with an empty value.
+- Fix the `rule_ids` output to read the id nested under `rule`.
+
 ## 0.0.5 (2026-12-01)
 
 ### Fixes

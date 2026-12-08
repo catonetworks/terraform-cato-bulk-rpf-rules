@@ -67,9 +67,14 @@ locals {
           to   = tostring(rw.rule.internalPortRange.to)
         }
         restriction_type = try(rw.rule.restrictionType, "ALLOW_LIST")
+        # description and forward_icmp are Required by the provider (>= 2.0.1);
+        # always emit them (empty string / false when absent) rather than
+        # conditionally omitting. An omitted key makes the rule object
+        # non-conforming -> "attribute description is required" (e.g. a rule
+        # exported with an empty description).
+        description  = try(rw.rule.description, "")
+        forward_icmp = try(rw.rule.forwardIcmp, false)
       },
-      try(rw.rule.description, "") != "" ? { description = rw.rule.description } : {},
-      try(rw.rule.forwardIcmp, null) != null ? { forward_icmp = rw.rule.forwardIcmp } : {},
       {
         # Provider >= 2.0.1 requires remote_ips (with all keys) always present;
         # emit every key, null when absent.
